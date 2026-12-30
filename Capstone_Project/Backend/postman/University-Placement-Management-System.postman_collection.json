@@ -1,0 +1,402 @@
+{
+  "info": {
+    "name": "University Placement Management System (UPMS)",
+    "_postman_id": "upms-collection-2026",
+    "description": "End-to-end Postman collection covering all 7 microservices routed through API Gateway (http://localhost:8080). Run folders 1 through 10 in sequence to test the complete workflow.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Auth Service",
+      "item": [
+        {
+          "name": "Login as Default Admin",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["var res = pm.response.json();", "if (res.data && res.data.token) { pm.environment.set('adminToken', res.data.token); }", "pm.test('Admin login 200', function(){ pm.response.to.have.status(200); });"] }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@university.edu\",\n  \"password\": \"Admin@123\"\n}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Register Company User",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["var res = pm.response.json();", "if (res.data && res.data.token) { pm.environment.set('companyToken', res.data.token); pm.environment.set('companyUserId', res.data.user.id); }", "pm.test('Company user registered', function(){ pm.response.to.have.status(201); });"] }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Infosys HR Team\",\n  \"email\": \"hr@infosys-campus.example.com\",\n  \"password\": \"Company@123\",\n  \"role\": \"COMPANY\"\n}" },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Register Eligible Student User",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["var res = pm.response.json();", "if (res.data && res.data.token) { pm.environment.set('studentToken', res.data.token); pm.environment.set('studentUserId', res.data.user.id); }", "pm.test('Student user registered', function(){ pm.response.to.have.status(201); });"] }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Rahul Kumar\",\n  \"email\": \"rahul.kumar@university.edu\",\n  \"password\": \"Student@123\",\n  \"role\": \"STUDENT\"\n}" },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Validate JWT Token",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/auth/validate"
+          }
+        },
+        {
+          "name": "Get Current User (/me)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Student Service",
+      "item": [
+        {
+          "name": "Create Eligible Student Profile (CGPA 8.4, CSE, 0 backlogs)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["var res = pm.response.json();", "if (res.data && res.data.id) { pm.environment.set('studentId', res.data.id); }", "pm.test('Student created 201', function(){ pm.response.to.have.status(201); });"] }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{studentToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"userId\": {{studentUserId}},\n  \"rollNumber\": \"CSE2027-101\",\n  \"fullName\": \"Rahul Kumar\",\n  \"email\": \"rahul.kumar@university.edu\",\n  \"phone\": \"9876500101\",\n  \"branch\": \"CSE\",\n  \"semester\": 7,\n  \"graduationYear\": 2027,\n  \"cgpa\": 8.40,\n  \"tenthPercentage\": 91.0,\n  \"twelfthPercentage\": 89.5,\n  \"activeBacklogs\": 0,\n  \"skills\": \"Java, Spring Boot, Microservices, MySQL\",\n  \"resumeUrl\": \"https://resume.university.edu/rahul-kumar\"\n}" },
+            "url": "{{baseUrl}}/api/students"
+          }
+        },
+        {
+          "name": "Create Ineligible Student Profile (CGPA 6.2, 2 backlogs) - Admin",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["var res = pm.response.json();", "if (res.data && res.data.id) { pm.environment.set('ineligibleStudentId', res.data.id); }"] }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"rollNumber\": \"MECH2027-205\",\n  \"fullName\": \"Karan Patel\",\n  \"email\": \"karan.patel@university.edu\",\n  \"phone\": \"9876500205\",\n  \"branch\": \"MECH\",\n  \"semester\": 7,\n  \"graduationYear\": 2027,\n  \"cgpa\": 6.20,\n  \"tenthPercentage\": 78.0,\n  \"twelfthPercentage\": 75.0,\n  \"activeBacklogs\": 2,\n  \"skills\": \"AutoCAD, SolidWorks\"\n}" },
+            "url": "{{baseUrl}}/api/students"
+          }
+        },
+        {
+          "name": "List All Students (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/students"
+          }
+        },
+        {
+          "name": "Update Student Academics",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{studentToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"semester\": 8,\n  \"cgpa\": 8.55,\n  \"activeBacklogs\": 0\n}" },
+            "url": "{{baseUrl}}/api/students/{{studentId}}/academics"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Company Service",
+      "item": [
+        {
+          "name": "Register Company",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["var res = pm.response.json();", "if (res.data && res.data.id) { pm.environment.set('companyId', res.data.id); }", "pm.test('Company created 201', function(){ pm.response.to.have.status(201); });"] }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{companyToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"userId\": {{companyUserId}},\n  \"companyName\": \"Infosys Campus Tech\",\n  \"industry\": \"IT Services\",\n  \"website\": \"https://www.infosys.com\",\n  \"headquarters\": \"Bengaluru\",\n  \"description\": \"Global leader in next-generation digital services and consulting\",\n  \"hrName\": \"Anita Desai\",\n  \"hrEmail\": \"hr@infosys-campus.example.com\",\n  \"hrPhone\": \"9820098200\"\n}" },
+            "url": "{{baseUrl}}/api/companies"
+          }
+        },
+        {
+          "name": "Approve Company (Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/companies/{{companyId}}/verification-status?status=APPROVED"
+          }
+        },
+        {
+          "name": "List Approved Companies",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/api/companies?status=APPROVED"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Placement Drive Service",
+      "item": [
+        {
+          "name": "Create Placement Drive (Min CGPA 7.0, CSE/IT/ECE, Max 0 Backlogs)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["var res = pm.response.json();", "if (res.data && res.data.id) { pm.environment.set('driveId', res.data.id); }", "pm.test('Drive created 201', function(){ pm.response.to.have.status(201); });"] }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{companyToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"companyId\": {{companyId}},\n  \"title\": \"Campus Hiring 2027 - Software Engineer\",\n  \"jobRole\": \"Software Engineer\",\n  \"description\": \"Full-stack Java/Spring Boot microservices development role\",\n  \"packageLpa\": 9.50,\n  \"location\": \"Bengaluru / Hyderabad\",\n  \"minCgpa\": 7.00,\n  \"allowedBranches\": \"CSE,IT,ECE\",\n  \"maxBacklogs\": 0,\n  \"applicationDeadline\": \"2027-03-31\",\n  \"driveDate\": \"2027-04-15\",\n  \"openings\": 10\n}" },
+            "url": "{{baseUrl}}/api/drives"
+          }
+        },
+        {
+          "name": "List Open Drives",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/api/drives?status=OPEN"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Eligibility Service",
+      "item": [
+        {
+          "name": "Check Eligibility - Eligible Student",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/api/eligibility/check?studentId={{studentId}}&driveId={{driveId}}"
+          }
+        },
+        {
+          "name": "Check Eligibility - Ineligible Student",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/eligibility/check?studentId={{ineligibleStudentId}}&driveId={{driveId}}"
+          }
+        },
+        {
+          "name": "Get All Eligible Students For Drive",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{companyToken}}" }],
+            "url": "{{baseUrl}}/api/eligibility/drive/{{driveId}}/eligible-students"
+          }
+        },
+        {
+          "name": "Get Eligible Drives For Student",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/api/eligibility/student/{{studentId}}/eligible-drives"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Application Service",
+      "item": [
+        {
+          "name": "Apply to Drive (Eligible Student)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["var res = pm.response.json();", "if (res.data && res.data.id) { pm.environment.set('applicationId', res.data.id); }", "pm.test('Application created 201', function(){ pm.response.to.have.status(201); });"] }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{studentToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"studentId\": {{studentId}},\n  \"driveId\": {{driveId}},\n  \"coverNote\": \"Excited to contribute as a Java & Spring Boot engineer.\"\n}" },
+            "url": "{{baseUrl}}/api/applications"
+          }
+        },
+        {
+          "name": "Duplicate Application Check (Expect 409 Conflict)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["pm.test('Duplicate prevented 409', function(){ pm.response.to.have.status(409); });"] }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{studentToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"studentId\": {{studentId}},\n  \"driveId\": {{driveId}}\n}" },
+            "url": "{{baseUrl}}/api/applications"
+          }
+        },
+        {
+          "name": "Ineligible Student Apply (Expect 400 Bad Request)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["pm.test('Ineligible blocked 400', function(){ pm.response.to.have.status(400); });"] }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"studentId\": {{ineligibleStudentId}},\n  \"driveId\": {{driveId}}\n}" },
+            "url": "{{baseUrl}}/api/applications"
+          }
+        },
+        {
+          "name": "View Student Applications",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/api/applications/student/{{studentId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Tests, Interviews & Final Selection",
+      "item": [
+        {
+          "name": "Record Aptitude Test Result",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{companyToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"driveId\": {{driveId}},\n  \"studentId\": {{studentId}},\n  \"applicationId\": {{applicationId}},\n  \"testType\": \"APTITUDE\",\n  \"score\": 82.5,\n  \"maxScore\": 100,\n  \"passingScore\": 60,\n  \"remarks\": \"Strong analytical and quantitative skills\"\n}" },
+            "url": "{{baseUrl}}/api/tests/results"
+          }
+        },
+        {
+          "name": "Record Technical Test Result",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{companyToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"driveId\": {{driveId}},\n  \"studentId\": {{studentId}},\n  \"applicationId\": {{applicationId}},\n  \"testType\": \"TECHNICAL\",\n  \"score\": 88.0,\n  \"maxScore\": 100,\n  \"passingScore\": 65,\n  \"remarks\": \"Excellent Java, DSA and Spring Boot knowledge\"\n}" },
+            "url": "{{baseUrl}}/api/tests/results"
+          }
+        },
+        {
+          "name": "Schedule Technical Interview",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["var res = pm.response.json();", "if (res.data && res.data.id) { pm.environment.set('interviewId', res.data.id); }"] }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{companyToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"driveId\": {{driveId}},\n  \"studentId\": {{studentId}},\n  \"applicationId\": {{applicationId}},\n  \"roundName\": \"Round 1 - Technical Interview\",\n  \"interviewType\": \"TECHNICAL\",\n  \"scheduledAt\": \"2027-04-16T10:30:00\",\n  \"mode\": \"ONLINE\",\n  \"meetingLinkOrVenue\": \"https://meet.example.com/infosys-round1\",\n  \"interviewerName\": \"Suresh Iyer\"\n}" },
+            "url": "{{baseUrl}}/api/interviews"
+          }
+        },
+        {
+          "name": "Update Interview Result (PASSED)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{companyToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"COMPLETED\",\n  \"result\": \"PASSED\",\n  \"feedback\": \"Strong problem solving and microservice design skills.\"\n}" },
+            "url": "{{baseUrl}}/api/interviews/{{interviewId}}/result"
+          }
+        },
+        {
+          "name": "Record Final Selection (SELECTED)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{companyToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"driveId\": {{driveId}},\n  \"studentId\": {{studentId}},\n  \"applicationId\": {{applicationId}},\n  \"offeredPackageLpa\": 9.50,\n  \"status\": \"SELECTED\",\n  \"offerLetterUrl\": \"https://offers.infosys.example.com/offer-101.pdf\",\n  \"remarks\": \"Welcome aboard! Joining date: July 2027.\"\n}" },
+            "url": "{{baseUrl}}/api/selections"
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Notification Service",
+      "item": [
+        {
+          "name": "View Student Notifications",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/api/notifications/student/{{studentId}}"
+          }
+        },
+        {
+          "name": "Get Unread Count",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/api/notifications/student/{{studentId}}/unread-count"
+          }
+        },
+        {
+          "name": "Mark All As Read",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/api/notifications/student/{{studentId}}/read-all"
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Analytics Dashboard",
+      "item": [
+        {
+          "name": "Get Placement Analytics Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/analytics/dashboard"
+          }
+        }
+      ]
+    }
+  ]
+}

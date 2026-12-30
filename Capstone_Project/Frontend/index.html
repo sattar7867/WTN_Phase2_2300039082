@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>University Placement Management System</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Auth View -->
+  <div id="auth-view" class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-icon">UP</div>
+        <div>
+          <h1>UPMS Portal</h1>
+          <p>University Placement Management System</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-auth-tab="login">Sign In</button>
+        <button class="auth-tab" data-auth-tab="register">Create Account</button>
+      </div>
+
+      <form id="login-form" class="auth-form">
+        <div class="form-group">
+          <label for="login-email">Email Address</label>
+          <input type="email" id="login-email" required placeholder="admin@university.edu" value="admin@university.edu" />
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" required placeholder="Enter password" value="Admin@123" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+        <div class="auth-hint">
+          <strong>Default Admin:</strong> <code>admin@university.edu</code> / <code>Admin@123</code>
+        </div>
+      </form>
+
+      <form id="register-form" class="auth-form hidden">
+        <div class="form-group">
+          <label for="reg-name">Full Name</label>
+          <input type="text" id="reg-name" required placeholder="e.g. Aarav Sharma" />
+        </div>
+        <div class="form-group">
+          <label for="reg-email">Email Address</label>
+          <input type="email" id="reg-email" required placeholder="you@university.edu" />
+        </div>
+        <div class="form-group">
+          <label for="reg-password">Password</label>
+          <input type="password" id="reg-password" required minlength="6" placeholder="Min 6 characters" />
+        </div>
+        <div class="form-group">
+          <label for="reg-role">Role</label>
+          <select id="reg-role" required>
+            <option value="STUDENT">Student</option>
+            <option value="COMPANY">Company Recruiter</option>
+            <option value="ADMIN">Admin (TPO)</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Register &amp; Continue</button>
+      </form>
+
+      <div class="auth-footer">
+        <span id="gateway-status" class="status-pill status-pending">Checking API Gateway...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Application Shell -->
+  <div id="app-view" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon sm">UP</div>
+        <div>
+          <div class="brand-title">UPMS</div>
+          <div class="brand-sub">Placement Cell</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-section="dashboard">
+          <span class="nav-dot"></span>Dashboard
+        </button>
+        <button class="nav-item" data-section="students">
+          <span class="nav-dot"></span>Students
+        </button>
+        <button class="nav-item" data-section="companies">
+          <span class="nav-dot"></span>Companies
+        </button>
+        <button class="nav-item" data-section="drives">
+          <span class="nav-dot"></span>Placement Drives
+        </button>
+        <button class="nav-item" data-section="eligibility">
+          <span class="nav-dot"></span>Eligibility Check
+        </button>
+        <button class="nav-item" data-section="applications">
+          <span class="nav-dot"></span>Applications
+        </button>
+        <button class="nav-item" data-section="assessments">
+          <span class="nav-dot"></span>Tests &amp; Interviews
+        </button>
+        <button class="nav-item" data-section="notifications">
+          <span class="nav-dot"></span>Notifications
+          <span id="notif-badge" class="badge-count hidden">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="http://localhost:8761" target="_blank" rel="noopener" class="eureka-link">Eureka Registry &nearr;</a>
+        <div class="user-card">
+          <div class="user-avatar" id="user-avatar">A</div>
+          <div class="user-info">
+            <div class="user-name" id="user-name">Admin</div>
+            <div class="user-role" id="user-role">ADMIN</div>
+          </div>
+        </div>
+        <button id="logout-btn" class="btn btn-outline btn-sm btn-block">Sign Out</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <h2 id="page-title">Placement Analytics Dashboard</h2>
+          <p id="page-subtitle">Real-time overview across all campus placement microservices</p>
+        </div>
+        <div class="topbar-actions">
+          <button id="refresh-btn" class="btn btn-outline btn-sm">Refresh</button>
+        </div>
+      </header>
+
+      <div class="content-area">
+        <!-- DASHBOARD -->
+        <section id="section-dashboard" class="section-panel">
+          <div id="kpi-grid" class="kpi-grid"></div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3>Branch-wise Placement Progress</h3>
+              </div>
+              <div id="branch-chart" class="chart-list"></div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3>Application Funnel Breakdown</h3>
+              </div>
+              <div id="application-funnel" class="chart-list"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h3>Company-wise Final Selections</h3>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Company</th>
+                    <th>Selected Students</th>
+                    <th>Average Package (LPA)</th>
+                    <th>Highest Package (LPA)</th>
+                  </tr>
+                </thead>
+                <tbody id="company-selections-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- STUDENTS -->
+        <section id="section-students" class="section-panel hidden">
+          <div class="card">
+            <div class="card-header toolbar">
+              <div class="filters">
+                <input type="text" id="filter-student-branch" placeholder="Branch (e.g. CSE)" class="input-sm" />
+                <input type="number" step="0.1" id="filter-student-cgpa" placeholder="Min CGPA" class="input-sm" />
+                <select id="filter-student-status" class="input-sm">
+                  <option value="">All Status</option>
+                  <option value="UNPLACED">UNPLACED</option>
+                  <option value="PLACED">PLACED</option>
+                </select>
+                <button class="btn btn-outline btn-sm" onclick="loadStudents()">Filter</button>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btn-add-student">+ Add Student</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Roll No</th>
+                    <th>Name</th>
+                    <th>Branch</th>
+                    <th>Sem</th>
+                    <th>CGPA</th>
+                    <th>Backlogs</th>
+                    <th>Status</th>
+                    <th>Company / Package</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="students-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- COMPANIES -->
+        <section id="section-companies" class="section-panel hidden">
+          <div class="card">
+            <div class="card-header toolbar">
+              <div class="filters">
+                <input type="text" id="filter-company-industry" placeholder="Search industry..." class="input-sm" />
+                <select id="filter-company-status" class="input-sm">
+                  <option value="">All Verification</option>
+                  <option value="APPROVED">APPROVED</option>
+                  <option value="PENDING">PENDING</option>
+                  <option value="REJECTED">REJECTED</option>
+                </select>
+                <button class="btn btn-outline btn-sm" onclick="loadCompanies()">Filter</button>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btn-add-company">+ Register Company</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Company</th>
+                    <th>Industry</th>
+                    <th>Headquarters</th>
+                    <th>HR Contact</th>
+                    <th>HR Email</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="companies-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- DRIVES -->
+        <section id="section-drives" class="section-panel hidden">
+          <div class="section-toolbar">
+            <div class="filters">
+              <select id="filter-drive-status" class="input-sm" onchange="loadDrives()">
+                <option value="">All Drives</option>
+                <option value="OPEN">OPEN</option>
+                <option value="CLOSED">CLOSED</option>
+                <option value="COMPLETED">COMPLETED</option>
+                <option value="CANCELLED">CANCELLED</option>
+              </select>
+            </div>
+            <button class="btn btn-primary btn-sm" id="btn-add-drive">+ Create Placement Drive</button>
+          </div>
+          <div id="drives-grid" class="cards-grid"></div>
+        </section>
+
+        <!-- ELIGIBILITY -->
+        <section id="section-eligibility" class="section-panel hidden">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3>Verify Student Eligibility</h3>
+              </div>
+              <form id="eligibility-form" class="form-stack">
+                <div class="form-group">
+                  <label>Select Student</label>
+                  <select id="elig-student" required></select>
+                </div>
+                <div class="form-group">
+                  <label>Select Placement Drive</label>
+                  <select id="elig-drive" required></select>
+                </div>
+                <button type="submit" class="btn btn-primary">Check Eligibility</button>
+              </form>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3>Verification Result</h3>
+              </div>
+              <div id="eligibility-result" class="empty-state">
+                Select a student and a placement drive to run CGPA, branch, and backlog verification.
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h3>Recent Eligibility Audit Logs</h3>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Student ID</th>
+                    <th>Drive ID</th>
+                    <th>CGPA / Req</th>
+                    <th>Branch / Allowed</th>
+                    <th>Backlogs / Max</th>
+                    <th>Result</th>
+                    <th>Reasons</th>
+                  </tr>
+                </thead>
+                <tbody id="eligibility-logs-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- APPLICATIONS -->
+        <section id="section-applications" class="section-panel hidden">
+          <div class="card">
+            <div class="card-header toolbar">
+              <h3>Student Drive Applications</h3>
+              <button class="btn btn-primary btn-sm" id="btn-apply-drive">+ Apply Student to Drive</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Student</th>
+                    <th>Branch / CGPA</th>
+                    <th>Company &amp; Role</th>
+                    <th>Status</th>
+                    <th>Remarks</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="applications-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TESTS, INTERVIEWS & SELECTIONS -->
+        <section id="section-assessments" class="section-panel hidden">
+          <div class="subtabs">
+            <button class="subtab active" data-subtab="tests">Aptitude &amp; Technical Tests</button>
+            <button class="subtab" data-subtab="interviews">Interview Schedules</button>
+            <button class="subtab" data-subtab="selections">Final Selections</button>
+          </div>
+
+          <div id="subtab-tests" class="subtab-panel">
+            <div class="card">
+              <div class="card-header toolbar">
+                <div class="filters">
+                  <select id="test-filter-drive" class="input-sm" onchange="loadTestResults()"></select>
+                </div>
+                <button class="btn btn-primary btn-sm" id="btn-record-test">+ Record Test Result</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Drive ID</th>
+                      <th>Student ID</th>
+                      <th>Test Type</th>
+                      <th>Score / Max</th>
+                      <th>Passing</th>
+                      <th>Result</th>
+                      <th>Remarks</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tests-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div id="subtab-interviews" class="subtab-panel hidden">
+            <div class="card">
+              <div class="card-header toolbar">
+                <div class="filters">
+                  <select id="interview-filter-drive" class="input-sm" onchange="loadInterviews()"></select>
+                </div>
+                <button class="btn btn-primary btn-sm" id="btn-schedule-interview">+ Schedule Interview</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Round</th>
+                      <th>Student ID</th>
+                      <th>Type / Mode</th>
+                      <th>Scheduled At</th>
+                      <th>Link / Venue</th>
+                      <th>Status</th>
+                      <th>Result</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="interviews-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div id="subtab-selections" class="subtab-panel hidden">
+            <div class="card">
+              <div class="card-header toolbar">
+                <h3>Final Selection Decisions</h3>
+                <button class="btn btn-primary btn-sm" id="btn-record-selection">+ Record Final Selection</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Company</th>
+                      <th>Role</th>
+                      <th>Student ID</th>
+                      <th>Package (LPA)</th>
+                      <th>Status</th>
+                      <th>Remarks</th>
+                    </tr>
+                  </thead>
+                  <tbody id="selections-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- NOTIFICATIONS -->
+        <section id="section-notifications" class="section-panel hidden">
+          <div class="card">
+            <div class="card-header toolbar">
+              <div class="filters">
+                <select id="notif-filter-student" class="input-sm" onchange="loadNotifications()"></select>
+                <button class="btn btn-outline btn-sm" onclick="markAllNotificationsRead()">Mark All Read</button>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btn-send-notification">+ Send Notification</button>
+            </div>
+            <div id="notifications-list" class="notif-list"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Reusable Modal -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-title">Modal</h3>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

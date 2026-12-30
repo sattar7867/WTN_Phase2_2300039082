@@ -1,0 +1,67 @@
+server:
+  port: 8888
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        - id: auth-service
+          uri: lb://AUTH-SERVICE
+          predicates:
+            - Path=/api/auth/**
+
+        - id: student-service
+          uri: lb://STUDENT-SERVICE
+          predicates:
+            - Path=/api/students/**
+
+        - id: company-service
+          uri: lb://COMPANY-SERVICE
+          predicates:
+            - Path=/api/companies/**
+
+        - id: placement-service
+          uri: lb://PLACEMENT-SERVICE
+          predicates:
+            - Path=/api/drives/**, /api/tests/**, /api/interviews/**, /api/selections/**, /api/analytics/**
+
+        - id: eligibility-service
+          uri: lb://ELIGIBILITY-SERVICE
+          predicates:
+            - Path=/api/eligibility/**
+
+        - id: application-service
+          uri: lb://APPLICATION-SERVICE
+          predicates:
+            - Path=/api/applications/**
+
+        - id: notification-service
+          uri: lb://NOTIFICATION-SERVICE
+          predicates:
+            - Path=/api/notifications/**
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+jwt:
+  secret: ${JWT_SECRET:VXBtc1VuaXZlcnNpdHlQbGFjZW1lbnRNYW5hZ2VtZW50U3lzdGVtU2VjcmV0S2V5MjAyNkhTMjU2}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO

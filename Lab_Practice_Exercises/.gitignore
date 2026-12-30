@@ -1,0 +1,34 @@
+# Java / Maven
+**/target/
+*.class
+*.jar
+*.war
+*.log
+
+# Eclipse IDE
+**/.settings/
+**/.classpath
+**/.project
+**/.factorypath
+**/.metadata/
+.recommenders/
+
+# VS Code / IntelliJ
+.vscode/
+.idea/
+*.iml
+
+# React / Vite / Node.js / Angular
+**/node_modules/
+**/dist/
+**/.angular/
+*.local
+.env
+.env.*
+!.env.example
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
